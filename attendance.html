@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Daily Attendance - SMS</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="d-flex" id="wrapper">
+    <div class="bg-dark text-white p-3" style="width: 250px; min-height: 100vh;">
+        <h3 class="text-center mb-4">SMS Portal</h3>
+        <ul class="nav flex-column mt-4">
+            <li class="nav-item"><a href="index.html" class="nav-link text-white">🏠 Dashboard</a></li>
+            <li class="nav-item"><a href="students.html" class="nav-link text-white">👨‍🎓 Students</a></li>
+            <li class="nav-item"><a href="classes.html" class="nav-link text-white">🏫 Classes</a></li>
+            <li class="nav-item"><a href="attendance.html" class="nav-link text-white active bg-primary rounded">📅 Attendance</a></li>
+        </ul>
+    </div>
+
+    <div class="container-fluid p-4">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2>📅 Mark Attendance</h2>
+            <div style="max-width: 250px;">
+                <label class="fw-bold">Select Date:</label>
+                <input type="date" id="attendanceDate" class="form-control shadow-sm">
+            </div>
+        </div>
+
+        <div class="card shadow p-4 border-0">
+            <table class="table align-middle">
+                <thead class="table-dark">
+                    <tr><th>Roll No</th><th>Name</th><th class="text-center">Status</th></tr>
+                </thead>
+                <tbody id="attendanceList"></tbody>
+            </table>
+            <div class="text-end mt-3">
+                <button onclick="saveAttendance()" class="btn btn-success btn-lg px-5 shadow">Save Record</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const dateInput = document.getElementById('attendanceDate');
+    dateInput.value = new Date().toISOString().split('T')[0];
+
+    function loadList() {
+        let students = JSON.parse(localStorage.getItem('students')) || [];
+        const list = document.getElementById('attendanceList');
+        if(students.length === 0) {
+            list.innerHTML = "<tr><td colspan='3' class='text-center'>No students found.</td></tr>";
+            return;
+        }
+        list.innerHTML = students.map(s => `
+            <tr>
+                <td>${s.rollNo}</td>
+                <td>${s.name}</td>
+                <td class="text-center">
+                    <input type="radio" class="btn-check" name="st-${s.rollNo}" id="p-${s.rollNo}" checked>
+                    <label class="btn btn-outline-success btn-sm" for="p-${s.rollNo}">Present</label>
+                    <input type="radio" class="btn-check" name="st-${s.rollNo}" id="a-${s.rollNo}">
+                    <label class="btn btn-outline-danger btn-sm" for="a-${s.rollNo}">Absent</label>
+                </td>
+            </tr>
+        `).join('');
+    }
+
+    function saveAttendance() {
+        let students = JSON.parse(localStorage.getItem('students')) || [];
+        let date = dateInput.value;
+        if(!date) return alert("Please select date!");
+
+        let presentCount = 0;
+        students.forEach(s => {
+            if (document.getElementById(`p-${s.rollNo}`).checked) presentCount++;
+        });
+
+        let percentage = students.length > 0 ? ((presentCount / students.length) * 100).toFixed(1) : 0;
+
+        // CRITICAL FIX: Save to allAttendanceRecords
+        let allRecords = JSON.parse(localStorage.getItem('allAttendanceRecords')) || {};
+        allRecords[date] = percentage; 
+        localStorage.setItem('allAttendanceRecords', JSON.stringify(allRecords));
+        
+        alert(`Saved: ${percentage}% for ${date}`);
+        window.location.href = "index.html";
+    }
+    window.onload = loadList;
+</script>
+</body>
+</html>
